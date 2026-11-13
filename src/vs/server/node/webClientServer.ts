@@ -367,6 +367,8 @@ export class WebClientServer {
 			folderUri: resolveWorkspaceURI(this._environmentService.args['default-folder']),
 			workspaceUri: resolveWorkspaceURI(this._environmentService.args['default-workspace']),
 			productConfiguration,
+			// Hamlet: the product's default settings reach the browser here.
+			configurationDefaults: this._productService.configurationDefaults,
 			callbackRoute: callbackRoute
 		};
 
