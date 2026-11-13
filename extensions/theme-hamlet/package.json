@@ -1,0 +1,30 @@
+{
+  "name": "theme-hamlet",
+  "displayName": "Hamlet Themes",
+  "description": "Hamlet's Lamplight and Parchment themes",
+  "categories": [
+    "Themes"
+  ],
+  "version": "1.0.0",
+  "publisher": "voxell",
+  "license": "MIT",
+  "engines": {
+    "vscode": "*"
+  },
+  "contributes": {
+    "themes": [
+      {
+        "id": "Hamlet Lamplight",
+        "label": "Hamlet Lamplight",
+        "uiTheme": "vs-dark",
+        "path": "./themes/lamplight.json"
+      },
+      {
+        "id": "Hamlet Parchment",
+        "label": "Hamlet Parchment",
+        "uiTheme": "vs",
+        "path": "./themes/parchment.json"
+      }
+    ]
+  }
+}
