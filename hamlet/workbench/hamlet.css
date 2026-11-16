@@ -35,6 +35,13 @@
 
 /* ---------- the side bar: no title, no section headers, one view ---------- */
 
+/* no edge between the tree and the editor: the open file's row runs
+   straight into it */
+.monaco-workbench .part.sidebar {
+	border-right: none !important;
+	border-left: none !important;
+}
+
 .monaco-workbench .part.sidebar > .composite.title,
 .monaco-workbench .part.sidebar .pane > .pane-header {
 	display: none !important;
@@ -43,8 +50,52 @@
 	display: none !important;
 }
 .monaco-workbench .part.sidebar .explorer-folders-view {
-	padding-top: 16px;
+	padding-top: 56px;
 	box-sizing: border-box;
+}
+
+/* the search of the folder's files, at the top of the tree; the file
+   search opens over it */
+.hamlet-find {
+	position: absolute;
+	z-index: 5;
+	top: 12px;
+	left: 12px;
+	right: 12px;
+	height: 30px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 0 10px;
+	box-sizing: border-box;
+	font: 450 13px "Inter", sans-serif;
+	color: var(--hamlet-quiet);
+	background: color-mix(in srgb, var(--hamlet-sheet) 55%, var(--hamlet-panel));
+	border: 1px solid color-mix(in srgb, var(--hamlet-line) 80%, transparent);
+	border-radius: 5px;
+	cursor: text;
+}
+.hamlet-find:hover {
+	border-color: var(--hamlet-line);
+	color: var(--hamlet-dim);
+}
+.hamlet-find:focus-visible {
+	outline: 2px solid var(--hamlet-lamp);
+	outline-offset: 1px;
+}
+.hamlet-find svg {
+	flex: none;
+}
+.hamlet-find .hamlet-keys {
+	margin-left: auto;
+	font-size: 12px;
+	color: color-mix(in srgb, var(--hamlet-quiet) 75%, transparent);
+}
+.monaco-workbench .quick-input-widget {
+	top: 8px !important;
+	left: 8px !important;
+	margin-left: 0 !important;
+	width: min(520px, calc(100vw - 16px)) !important;
 }
 
 /* ---------- the tree ---------- */
@@ -74,36 +125,37 @@
 	color: var(--hamlet-dim);
 	font-weight: 480;
 }
-/* no folder icons; a file's icon sits beside its name */
+/* no folder icons; a file's icon sits beside its name, so a folder's
+   name stands where its files' icons do */
 .explorer-folders-view .monaco-list-row[aria-expanded] .monaco-icon-label::before {
 	display: none !important;
 }
-.explorer-folders-view .monaco-icon-label::before {
-	background-size: 14px !important;
-	width: 14px !important;
-	padding-right: 8px !important;
-}
 
-/* the twistie's chevron goes; the row is the toggle */
-.explorer-folders-view .monaco-tl-twistie::before {
+/* no twistie and no stock guides: each level is 18px in, and hamlet.js
+   draws the lines from each open folder to what it holds */
+.explorer-folders-view .monaco-tl-twistie,
+.explorer-folders-view .monaco-tl-indent {
 	display: none !important;
 }
+.explorer-folders-view .monaco-list-row[aria-level="1"] .monaco-tl-contents { padding-left: 16px; }
+.explorer-folders-view .monaco-list-row[aria-level="2"] .monaco-tl-contents { padding-left: 34px; }
+.explorer-folders-view .monaco-list-row[aria-level="3"] .monaco-tl-contents { padding-left: 52px; }
+.explorer-folders-view .monaco-list-row[aria-level="4"] .monaco-tl-contents { padding-left: 70px; }
+.explorer-folders-view .monaco-list-row[aria-level="5"] .monaco-tl-contents { padding-left: 88px; }
+.explorer-folders-view .monaco-list-row[aria-level="6"] .monaco-tl-contents { padding-left: 106px; }
+.explorer-folders-view .monaco-list-row[aria-level="7"] .monaco-tl-contents { padding-left: 124px; }
+.explorer-folders-view .monaco-list-row[aria-level="8"] .monaco-tl-contents { padding-left: 142px; }
+.explorer-folders-view .monaco-list-row[aria-level="9"] .monaco-tl-contents { padding-left: 160px; }
+.explorer-folders-view .monaco-list-row[aria-level="10"] .monaco-tl-contents { padding-left: 178px; }
+.explorer-folders-view .monaco-list-row[aria-level="11"] .monaco-tl-contents { padding-left: 196px; }
+.explorer-folders-view .monaco-list-row[aria-level="12"] .monaco-tl-contents { padding-left: 214px; }
+.explorer-folders-view .monaco-tl-row {
+	background-repeat: no-repeat;
+}
 
-/* connectors: the indent guides, and an elbow into each child */
-.explorer-folders-view .monaco-tl-indent > .indent-guide {
-	border-color: var(--hamlet-line) !important;
-}
-.explorer-folders-view .monaco-tl-indent > .indent-guide:last-child {
-	position: relative;
-}
-.explorer-folders-view .monaco-tl-indent > .indent-guide:last-child::after {
-	content: "";
-	position: absolute;
-	top: 50%;
-	left: -1px;
-	width: 10px;
-	height: 1px;
-	background: var(--hamlet-line);
+/* folders on the way to the open file */
+.explorer-folders-view .monaco-list-row.hamlet-on-path .label-name {
+	color: color-mix(in srgb, var(--hamlet-lamp) 45%, var(--hamlet-bright)) !important;
 }
 
 /* the open file: the editor's own fill, running to the side bar's edge
@@ -145,9 +197,6 @@
 	color: var(--hamlet-lamp) !important;
 	font-weight: 650;
 	font-size: 14px;
-}
-.explorer-folders-view .monaco-list-row.selected:not([aria-expanded]) .indent-guide {
-	visibility: hidden;
 }
 
 /* a folder picked in the tree keeps a quiet fill */
@@ -230,4 +279,10 @@
 .hamlet-add-region svg {
 	width: 16px;
 	height: 16px;
+}
+
+/* an empty editor is the sheet alone */
+.monaco-workbench .part.editor > .content .editor-group-container > .editor-group-watermark,
+.monaco-workbench .part.editor > .content .editor-group-letterpress {
+	display: none !important;
 }

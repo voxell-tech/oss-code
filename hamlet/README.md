@@ -9,8 +9,7 @@ hamlet/apply.sh openvscode-server-v1.109.5-linux-x64 openvscode-hamlet
 
 It copies the release and adds:
 
-- the built-in extensions `theme-hamlet` (colours) and `hamlet-icons`
-  (a file's icon beside its name, none on folders);
+- the built-in extension `theme-hamlet` (colours);
 - `product.json`'s default settings;
 - `workbench/hamlet.css` and `hamlet.js`, linked from the workbench page:
   the explorer drawn as Hamlet's tab strip, the fonts, and "Add to chat",

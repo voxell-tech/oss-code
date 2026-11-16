@@ -17,7 +17,7 @@ rm -rf "$out"
 cp -r "$release" "$out"
 out=$(realpath "$out")
 
-for extension in theme-hamlet hamlet-icons; do
+for extension in theme-hamlet; do
 	cp -r "$fork/extensions/$extension" "$out/extensions/"
 done
 

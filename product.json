@@ -90,7 +90,6 @@
 			"*.avif": "imagePreview.previewEditor",
 			"*.bin": "hexEditor.hexedit"
 		},
-		"workbench.iconTheme": "hamlet-icons",
 		"workbench.editor.showTabs": "none",
 		"workbench.editor.editorActionsLocation": "hidden",
 		"workbench.tree.indent": 18,

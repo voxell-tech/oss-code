@@ -63,6 +63,97 @@
 		sidebar.appendChild(line);
 	}
 
+	// ---------- the search of the folder's files ----------
+
+	const LENS = icon('<circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.3-4.3"/>');
+	const MAC = /Mac/.test(navigator.platform);
+
+	/** Opens the search of the folder's files, as Ctrl+P does. */
+	function findFile() {
+		const target = document.activeElement || document.body;
+		target.dispatchEvent(new KeyboardEvent('keydown', {
+			key: 'p', code: 'KeyP', keyCode: 80, which: 80,
+			ctrlKey: !MAC, metaKey: MAC,
+			bubbles: true, cancelable: true,
+		}));
+	}
+
+	function showFind() {
+		const sidebar = document.querySelector('.monaco-workbench .part.sidebar > .content');
+		if (!sidebar || sidebar.querySelector('.hamlet-find')) {
+			return;
+		}
+		const find = document.createElement('button');
+		find.type = 'button';
+		find.className = 'hamlet-find';
+		find.innerHTML = LENS + '<span>Find a file</span><span class="hamlet-keys">' + (MAC ? '\u2318 P' : 'Ctrl P') + '</span>';
+		find.addEventListener('click', event => {
+			event.preventDefault();
+			findFile();
+		});
+		sidebar.appendChild(find);
+	}
+
+	// ---------- the lines of the tree ----------
+
+	const INDENT = 18;
+	const START = 16;
+	/** Where a line drops from an item at `level`: under its icon. */
+	const lineAt = level => START + (level - 1) * INDENT + 7;
+
+	/** Draws each row's lines: down from each open folder above it
+	 * whose items go on past it, and an elbow into the row itself. */
+	function drawLines() {
+		const rows = [...document.querySelectorAll('.explorer-folders-view .monaco-list-row')]
+			.sort((a, b) => a.dataset.index - b.dataset.index);
+		// Whether the last item seen at each level is its folder's last.
+		const last = [];
+		const path = [];
+		let selected = -1;
+		rows.forEach((row, at) => {
+			const level = parseInt(row.getAttribute('aria-level'), 10) || 1;
+			const ends = row.getAttribute('aria-posinset') === row.getAttribute('aria-setsize');
+			last[level] = ends;
+			last.length = level + 1;
+			path[level] = row;
+			path.length = level + 1;
+			if (row.classList.contains('selected') && !row.hasAttribute('aria-expanded')) {
+				selected = at;
+				row.dataset.hamletPath = path.slice(1, level).map(row => row.dataset.index).join(',');
+			}
+			const images = [];
+			const sizes = [];
+			const places = [];
+			const line = (x, top, height, width = 1) => {
+				images.push('linear-gradient(var(--hamlet-line), var(--hamlet-line))');
+				sizes.push(`${width}px ${height}`);
+				places.push(`${x}px ${top}`);
+			};
+			for (let parent = 1; parent < level; parent++) {
+				const child = parent + 1;
+				if (child === level) {
+					line(lineAt(parent), '0', ends ? '50%' : '100%');
+					line(lineAt(parent), '50%', '1px', lineAt(level) - lineAt(parent) - 4);
+				} else if (!last[child]) {
+					line(lineAt(parent), '0', '100%');
+				}
+			}
+			const inner = row.querySelector('.monaco-tl-row');
+			const isPill = at === selected;
+			const image = isPill ? '' : images.join(',');
+			if (inner && inner.style.backgroundImage !== image) {
+				inner.style.backgroundImage = image;
+				inner.style.backgroundSize = sizes.join(',');
+				inner.style.backgroundPosition = places.join(',');
+			}
+		});
+		// The folders on the way to the open file.
+		const onPath = new Set(selected >= 0 ? (rows[selected].dataset.hamletPath || '').split(',') : []);
+		for (const row of rows) {
+			row.classList.toggle('hamlet-on-path', onPath.has(row.dataset.index));
+		}
+	}
+
 	// ---------- a selection in a file ----------
 
 	let lines = null;
@@ -143,16 +234,24 @@
 
 	// ---------- a box on a page a viewer shows ----------
 
-	const VIEWED = /\.(pdf|png|jpe?g|gif|bmp|webp|avif|svg|ico|tiff?)$/i;
+	/** Whether the open file shows in an editor whose words can be
+	 * chosen; any other is a picture to draw a box on. */
+	function showsText() {
+		const editor = document.querySelector('.part.editor .editor-group-container.active .editor-container .monaco-editor');
+		return !!editor && editor.offsetParent !== null;
+	}
 
-	const addRegion = button('hamlet-add-region', CROP, 'Draw a box to add to the chat', () => {
+	const addRegion = button('hamlet-add-region', CROP, 'Add part of this file to the chat', () => {
 		const path = openPath();
 		const view = document.querySelector('.part.editor > .content');
 		if (!path || !view) {
 			return;
 		}
 		const box = view.getBoundingClientRect();
-		emit({
+		// Out of the picture the window takes of the page.
+		addRegion.hidden = true;
+		hiddenUntil = Date.now() + 1500;
+		setTimeout(() => emit({
 			kind: 'region',
 			folder,
 			path,
@@ -160,13 +259,15 @@
 			y: box.top,
 			width: box.width,
 			height: box.height,
-		});
+		}), 150);
 	});
+	let hiddenUntil = 0;
 
 	function placeRegion() {
 		const path = openPath();
 		const view = document.querySelector('.part.editor > .content');
-		const shown = view && VIEWED.test(path);
+		const open = document.querySelector('.part.editor .editor-group-container.active:not(.empty)');
+		const shown = view && open && path && !showsText() && Date.now() > hiddenUntil;
 		addRegion.hidden = !shown;
 		if (shown) {
 			const box = view.getBoundingClientRect();
@@ -186,6 +287,8 @@
 		requestAnimationFrame(() => {
 			queued = false;
 			showFolder();
+			showFind();
+			drawLines();
 			// Inside the workbench, whose colours they take.
 			const workbench = document.querySelector('.monaco-workbench');
 			if (workbench && addLines.parentElement !== workbench) {
