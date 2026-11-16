@@ -66,6 +66,21 @@ patch(f"{out}/out/vs/code/browser/workbench/workbench.html",
       f'\t\t<link rel="stylesheet" href="{{{{WORKBENCH_WEB_BASE_URL}}}}/out/vs/code/browser/workbench/hamlet.css?v={css}">\n'
       f'\t\t<script src="{{{{WORKBENCH_WEB_BASE_URL}}}}/out/vs/code/browser/workbench/hamlet.js?v={js}"></script>')
 
+# The workbench starts once Hamlet's fonts are in, so the editor measures
+# its characters in them and its selections line up with its text.
+patch(f"{out}/out/vs/code/browser/workbench/workbench.html",
+      '<script type="module" src="{{WORKBENCH_WEB_BASE_URL}}/out/vs/code/browser/workbench/workbench.js"></script>',
+      '<script>\n'
+      '\t\tPromise.all([\'13.5px "JetBrains Mono"\', \'bold 13.5px "JetBrains Mono"\', \'italic 13.5px "JetBrains Mono"\', \'13px Inter\', \'15px Fraunces\']\n'
+      '\t\t\t.map(font => document.fonts.load(font).catch(() => undefined)))\n'
+      '\t\t\t.finally(() => {\n'
+      '\t\t\t\tconst main = document.createElement(\'script\');\n'
+      '\t\t\t\tmain.type = \'module\';\n'
+      '\t\t\t\tmain.src = \'{{WORKBENCH_WEB_BASE_URL}}/out/vs/code/browser/workbench/workbench.js\';\n'
+      '\t\t\t\tdocument.body.appendChild(main);\n'
+      '\t\t\t});\n'
+      '\t</script>')
+
 # src/vs/workbench/contrib/files/browser/views/explorerViewer.ts: the
 # explorer's rows are 30px tall.
 patch(f"{out}/out/vs/code/browser/workbench/workbench.js",

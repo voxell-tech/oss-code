@@ -56,18 +56,52 @@
 
 /* the search of the folder's files, at the top of the tree; the file
    search opens over it */
-.hamlet-find {
+.hamlet-tools {
 	position: absolute;
 	z-index: 5;
 	top: 12px;
 	left: 12px;
-	right: 12px;
+	right: 10px;
+	height: 30px;
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+.hamlet-tool {
+	flex: none;
+	width: 26px;
+	height: 26px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	color: var(--hamlet-quiet);
+	background: none;
+	border: none;
+	border-radius: 4px;
+	cursor: pointer;
+	font: 16px "codicon";
+}
+.hamlet-tool:hover {
+	color: var(--hamlet-bright);
+	background: color-mix(in srgb, var(--hamlet-sheet) 70%, transparent);
+}
+.hamlet-tool:focus-visible {
+	outline: 2px solid var(--hamlet-lamp);
+	outline-offset: -1px;
+}
+.hamlet-find {
+	flex: 1;
+	min-width: 0;
+	margin-right: 4px;
 	height: 30px;
 	display: flex;
 	align-items: center;
 	gap: 8px;
 	padding: 0 10px;
 	box-sizing: border-box;
+	overflow: hidden;
+	white-space: nowrap;
 	font: 450 13px "Inter", sans-serif;
 	color: var(--hamlet-quiet);
 	background: color-mix(in srgb, var(--hamlet-sheet) 55%, var(--hamlet-panel));
@@ -106,11 +140,21 @@
 	background: transparent !important;
 	outline: none !important;
 }
-.explorer-folders-view .monaco-list-row:hover:not(.selected) {
-	background: color-mix(in srgb, var(--hamlet-sheet) 45%, transparent) !important;
-}
+/* under the pointer, or focused by the keys: a rounded fill short of
+   the edge, so it never meets the open file's fillets */
+.explorer-folders-view .monaco-list-row:hover:not(.selected),
 .explorer-folders-view .monaco-list:focus .monaco-list-row.focused:not(.selected) {
-	background: color-mix(in srgb, var(--hamlet-sheet) 45%, transparent) !important;
+	isolation: isolate;
+}
+.explorer-folders-view .monaco-list-row:hover:not(.selected)::after,
+.explorer-folders-view .monaco-list:focus .monaco-list-row.focused:not(.selected)::after {
+	content: "";
+	position: absolute;
+	inset: 2px 18px 2px 8px;
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--hamlet-sheet) 55%, transparent);
+	z-index: -1;
+	pointer-events: none;
 }
 
 /* folders: their names in Fraunces, open ones bright, shut ones dim */
@@ -119,16 +163,57 @@
 	font-size: 15px;
 	font-weight: 620;
 	font-variation-settings: "SOFT" 70, "opsz" 16;
-	color: var(--hamlet-bright);
 }
 .explorer-folders-view .monaco-list-row[aria-expanded="false"] .label-name {
-	color: var(--hamlet-dim);
 	font-weight: 480;
 }
-/* no folder icons; a file's icon sits beside its name, so a folder's
-   name stands where its files' icons do */
+/* git's colours (changed, new, ignored) win over these */
+.explorer-folders-view .monaco-list-row[aria-expanded] .monaco-icon-label:not([class*="monaco-decoration-itemColor"]) .label-name {
+	color: var(--hamlet-bright);
+}
+.explorer-folders-view .monaco-list-row[aria-expanded="false"] .monaco-icon-label:not([class*="monaco-decoration-itemColor"]) .label-name {
+	color: var(--hamlet-dim);
+}
+/* each row's words in the middle of its 30px, where the lines meet it */
+.explorer-folders-view .monaco-icon-label,
+.explorer-folders-view .monaco-icon-label::before {
+	height: 30px !important;
+	line-height: 30px !important;
+}
+.explorer-folders-view .monaco-icon-label::before {
+	background-position: left center !important;
+}
+
+/* the box a new or renamed item's name is typed in, in the row's middle */
+.explorer-folders-view .explorer-item-edited {
+	display: flex !important;
+	align-items: center;
+}
+.explorer-folders-view .explorer-item-edited .monaco-inputbox {
+	flex: 1;
+	height: 24px;
+	border-radius: 4px;
+}
+.explorer-folders-view .explorer-item-edited .monaco-inputbox input {
+	height: 22px !important;
+	line-height: 22px !important;
+	padding: 0 6px !important;
+}
+
+/* a folder's icon: shut, or open */
 .explorer-folders-view .monaco-list-row[aria-expanded] .monaco-icon-label::before {
-	display: none !important;
+	content: "\ea83" !important;
+	font-family: "codicon" !important;
+	font-size: 16px !important;
+	background-image: none !important;
+	width: 16px !important;
+	padding-right: 6px !important;
+	color: var(--hamlet-dim);
+	-webkit-font-smoothing: antialiased;
+}
+.explorer-folders-view .monaco-list-row[aria-expanded="true"] .monaco-icon-label::before {
+	content: "\eaf7" !important;
+	color: color-mix(in srgb, var(--hamlet-lamp) 70%, var(--hamlet-dim));
 }
 
 /* no twistie and no stock guides: each level is 18px in, and hamlet.js
@@ -187,11 +272,11 @@
 }
 .explorer-folders-view .monaco-list-row.selected:not([aria-expanded]) > .monaco-tl-row::before {
 	top: calc(-1 * var(--hamlet-fillet));
-	background: radial-gradient(circle at 0 0, var(--hamlet-panel) calc(var(--hamlet-fillet) - .5px), var(--hamlet-sheet) calc(var(--hamlet-fillet) + .2px));
+	background: radial-gradient(circle at 0 0, transparent calc(var(--hamlet-fillet) - .5px), var(--hamlet-sheet) calc(var(--hamlet-fillet) + .2px));
 }
 .explorer-folders-view .monaco-list-row.selected:not([aria-expanded]) > .monaco-tl-row::after {
 	bottom: calc(-1 * var(--hamlet-fillet));
-	background: radial-gradient(circle at 0 100%, var(--hamlet-panel) calc(var(--hamlet-fillet) - .5px), var(--hamlet-sheet) calc(var(--hamlet-fillet) + .2px));
+	background: radial-gradient(circle at 0 100%, transparent calc(var(--hamlet-fillet) - .5px), var(--hamlet-sheet) calc(var(--hamlet-fillet) + .2px));
 }
 .explorer-folders-view .monaco-list-row.selected:not([aria-expanded]) .label-name {
 	color: var(--hamlet-lamp) !important;
@@ -201,7 +286,16 @@
 
 /* a folder picked in the tree keeps a quiet fill */
 .explorer-folders-view .monaco-list-row.selected[aria-expanded] {
-	background: color-mix(in srgb, var(--hamlet-sheet) 60%, transparent) !important;
+	isolation: isolate;
+}
+.explorer-folders-view .monaco-list-row.selected[aria-expanded]::after {
+	content: "";
+	position: absolute;
+	inset: 2px 18px 2px 8px;
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--hamlet-sheet) 70%, transparent);
+	z-index: -1;
+	pointer-events: none;
 }
 
 /* where the folder is on disk, under the tree */

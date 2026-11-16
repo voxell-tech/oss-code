@@ -78,11 +78,36 @@
 		}));
 	}
 
+	/** Presses the explorer's own action `name`, from the header the
+	 * panel hides, so it does just what VS Code does. */
+	function explorerAction(name) {
+		const action = document.querySelector(`.part.sidebar .pane:has(.explorer-folders-view) .pane-header .action-label.codicon-${name}`);
+		if (action) {
+			action.click();
+		}
+	}
+
+	function tool(glyph, label, act) {
+		const node = document.createElement('button');
+		node.type = 'button';
+		node.className = 'hamlet-tool';
+		node.textContent = glyph;
+		node.title = label;
+		node.setAttribute('aria-label', label);
+		node.addEventListener('click', event => {
+			event.preventDefault();
+			act();
+		});
+		return node;
+	}
+
 	function showFind() {
 		const sidebar = document.querySelector('.monaco-workbench .part.sidebar > .content');
-		if (!sidebar || sidebar.querySelector('.hamlet-find')) {
+		if (!sidebar || sidebar.querySelector('.hamlet-tools')) {
 			return;
 		}
+		const bar = document.createElement('div');
+		bar.className = 'hamlet-tools';
 		const find = document.createElement('button');
 		find.type = 'button';
 		find.className = 'hamlet-find';
@@ -91,7 +116,13 @@
 			event.preventDefault();
 			findFile();
 		});
-		sidebar.appendChild(find);
+		bar.append(
+			find,
+			tool('\uea7f', 'New file', () => explorerAction('new-file')),
+			tool('\uea80', 'New folder', () => explorerAction('new-folder')),
+			tool('\ueac5', 'Fold every folder', () => explorerAction('collapse-all')),
+		);
+		sidebar.appendChild(bar);
 	}
 
 	// ---------- the lines of the tree ----------
