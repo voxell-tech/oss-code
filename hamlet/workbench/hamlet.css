@@ -1,0 +1,233 @@
+/*
+ * Hamlet's look for the workbench: the explorer is the tab strip, the
+ * open file's row flowing into the editor through two fillets; folders
+ * are named in Fraunces, files in Inter, and hairlines join each open
+ * folder to what it holds. Colours come from the colour theme.
+ */
+
+@font-face { font-family: "Inter"; src: url("fonts/InterVariable.ttf"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Fraunces"; src: url("fonts/FrauncesVariable.ttf"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/JetBrainsMonoVariable.ttf"); font-weight: 100 800; font-display: block; }
+
+.monaco-workbench {
+	--hamlet-panel: var(--vscode-sideBar-background);
+	--hamlet-sheet: var(--vscode-editor-background);
+	--hamlet-lamp: var(--vscode-focusBorder);
+	--hamlet-bright: var(--vscode-list-activeSelectionForeground);
+	--hamlet-text: var(--vscode-sideBar-foreground);
+	--hamlet-dim: var(--vscode-sideBarSectionHeader-foreground);
+	--hamlet-quiet: var(--vscode-descriptionForeground);
+	--hamlet-line: var(--vscode-tree-indentGuidesStroke);
+	--hamlet-fillet: 16px;
+}
+
+.monaco-workbench {
+	background-color: var(--hamlet-panel) !important;
+}
+
+.monaco-workbench,
+.monaco-workbench .monaco-list,
+.monaco-workbench .quick-input-widget {
+	font-family: "Inter", sans-serif !important;
+	font-feature-settings: "cv11", "ss01";
+	-webkit-font-smoothing: antialiased;
+}
+
+/* ---------- the side bar: no title, no section headers, one view ---------- */
+
+.monaco-workbench .part.sidebar > .composite.title,
+.monaco-workbench .part.sidebar .pane > .pane-header {
+	display: none !important;
+}
+.monaco-workbench .part.sidebar .split-view-view:not(:has(.explorer-folders-view)) {
+	display: none !important;
+}
+.monaco-workbench .part.sidebar .explorer-folders-view {
+	padding-top: 16px;
+	box-sizing: border-box;
+}
+
+/* ---------- the tree ---------- */
+
+.explorer-folders-view .monaco-list-row {
+	color: var(--hamlet-text);
+	font-size: 13.5px;
+	background: transparent !important;
+	outline: none !important;
+}
+.explorer-folders-view .monaco-list-row:hover:not(.selected) {
+	background: color-mix(in srgb, var(--hamlet-sheet) 45%, transparent) !important;
+}
+.explorer-folders-view .monaco-list:focus .monaco-list-row.focused:not(.selected) {
+	background: color-mix(in srgb, var(--hamlet-sheet) 45%, transparent) !important;
+}
+
+/* folders: their names in Fraunces, open ones bright, shut ones dim */
+.explorer-folders-view .monaco-list-row[aria-expanded] .label-name {
+	font-family: "Fraunces", serif;
+	font-size: 15px;
+	font-weight: 620;
+	font-variation-settings: "SOFT" 70, "opsz" 16;
+	color: var(--hamlet-bright);
+}
+.explorer-folders-view .monaco-list-row[aria-expanded="false"] .label-name {
+	color: var(--hamlet-dim);
+	font-weight: 480;
+}
+/* no folder icons; a file's icon sits beside its name */
+.explorer-folders-view .monaco-list-row[aria-expanded] .monaco-icon-label::before {
+	display: none !important;
+}
+.explorer-folders-view .monaco-icon-label::before {
+	background-size: 14px !important;
+	width: 14px !important;
+	padding-right: 8px !important;
+}
+
+/* the twistie's chevron goes; the row is the toggle */
+.explorer-folders-view .monaco-tl-twistie::before {
+	display: none !important;
+}
+
+/* connectors: the indent guides, and an elbow into each child */
+.explorer-folders-view .monaco-tl-indent > .indent-guide {
+	border-color: var(--hamlet-line) !important;
+}
+.explorer-folders-view .monaco-tl-indent > .indent-guide:last-child {
+	position: relative;
+}
+.explorer-folders-view .monaco-tl-indent > .indent-guide:last-child::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: -1px;
+	width: 10px;
+	height: 1px;
+	background: var(--hamlet-line);
+}
+
+/* the open file: the editor's own fill, running to the side bar's edge
+   and into the editor through a fillet above and below */
+.explorer-folders-view .monaco-list-row.selected:not([aria-expanded]) {
+	overflow: visible !important;
+	z-index: 1;
+	isolation: isolate;
+}
+.explorer-folders-view .monaco-list-row.selected:not([aria-expanded]) > .monaco-tl-row {
+	position: static;
+}
+.explorer-folders-view .monaco-list-row.selected:not([aria-expanded])::after {
+	content: "";
+	position: absolute;
+	inset: 0 0 0 8px;
+	border-radius: 10px 0 0 10px;
+	background: var(--hamlet-sheet);
+	z-index: -1;
+}
+.explorer-folders-view .monaco-list-row.selected:not([aria-expanded]) > .monaco-tl-row::before,
+.explorer-folders-view .monaco-list-row.selected:not([aria-expanded]) > .monaco-tl-row::after {
+	content: "";
+	position: absolute;
+	right: 0;
+	width: var(--hamlet-fillet);
+	height: var(--hamlet-fillet);
+	pointer-events: none;
+}
+.explorer-folders-view .monaco-list-row.selected:not([aria-expanded]) > .monaco-tl-row::before {
+	top: calc(-1 * var(--hamlet-fillet));
+	background: radial-gradient(circle at 0 0, var(--hamlet-panel) calc(var(--hamlet-fillet) - .5px), var(--hamlet-sheet) calc(var(--hamlet-fillet) + .2px));
+}
+.explorer-folders-view .monaco-list-row.selected:not([aria-expanded]) > .monaco-tl-row::after {
+	bottom: calc(-1 * var(--hamlet-fillet));
+	background: radial-gradient(circle at 0 100%, var(--hamlet-panel) calc(var(--hamlet-fillet) - .5px), var(--hamlet-sheet) calc(var(--hamlet-fillet) + .2px));
+}
+.explorer-folders-view .monaco-list-row.selected:not([aria-expanded]) .label-name {
+	color: var(--hamlet-lamp) !important;
+	font-weight: 650;
+	font-size: 14px;
+}
+.explorer-folders-view .monaco-list-row.selected:not([aria-expanded]) .indent-guide {
+	visibility: hidden;
+}
+
+/* a folder picked in the tree keeps a quiet fill */
+.explorer-folders-view .monaco-list-row.selected[aria-expanded] {
+	background: color-mix(in srgb, var(--hamlet-sheet) 60%, transparent) !important;
+}
+
+/* where the folder is on disk, under the tree */
+.hamlet-folder {
+	position: absolute;
+	left: 16px;
+	right: 16px;
+	bottom: 14px;
+	font-size: 12px;
+	color: var(--hamlet-quiet);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	pointer-events: none;
+}
+
+/* ---------- the editor: no title, the sheet's corner rounded ---------- */
+
+.monaco-workbench .part.editor {
+	background-color: var(--hamlet-panel) !important;
+}
+.monaco-workbench .part.editor > .content {
+	border-top-left-radius: 12px;
+	overflow: hidden;
+	background: var(--hamlet-sheet);
+}
+.monaco-workbench .part.editor > .content .editor-group-container > .title {
+	display: none !important;
+}
+.monaco-workbench .monaco-sash.vertical:not(.disabled) {
+	background: transparent;
+}
+
+/* ---------- "Add to chat": beside a selection, and over a viewer ---------- */
+
+.hamlet-add {
+	position: fixed;
+	z-index: 30;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font: 600 12.5px "Inter", sans-serif;
+	color: var(--hamlet-bright);
+	background: color-mix(in srgb, var(--hamlet-lamp) 16%, var(--hamlet-sheet));
+	border: 1px solid color-mix(in srgb, var(--hamlet-lamp) 55%, transparent);
+	border-radius: 5px;
+	box-shadow: 0 8px 18px rgba(0, 0, 0, .45);
+	cursor: pointer;
+}
+.hamlet-add[hidden] {
+	display: none;
+}
+.hamlet-add svg {
+	color: var(--hamlet-lamp);
+	flex: none;
+}
+.hamlet-add:hover {
+	background: color-mix(in srgb, var(--hamlet-lamp) 26%, var(--hamlet-sheet));
+}
+.hamlet-add:focus-visible {
+	outline: 2px solid var(--hamlet-lamp);
+	outline-offset: 2px;
+}
+.hamlet-add-lines {
+	height: 24px;
+	padding: 0 10px 0 8px;
+	transform: translateY(-50%);
+}
+.hamlet-add-region {
+	width: 32px;
+	height: 32px;
+	justify-content: center;
+	border-radius: 6px;
+}
+.hamlet-add-region svg {
+	width: 16px;
+	height: 16px;
+}
