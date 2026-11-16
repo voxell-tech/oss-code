@@ -1,7 +1,8 @@
 // Hamlet's additions to the workbench page: the folder's place on disk
-// under the tree, and "Add to chat": a selection in a file, or a box on
-// a page a viewer shows, handed to the window Hamlet draws the page in,
-// which asks what to send and sends it into the chat.
+// under the tree, and "Add to chat": a selection in a file, or a box
+// drawn on what a viewer shows, with a note if the chief writes one,
+// handed to the window Hamlet draws the page in, which puts it in the
+// chat (a box as a picture it takes of the page).
 //
 // The window hears them through `window.cef.emit`, which Hamlet's web
 // view defines; in a plain browser the buttons do nothing.
@@ -185,24 +186,75 @@
 		}
 	}
 
+	// ---------- the note the chief adds ----------
+
+	const SEND = icon('<path d="m5 12 14 0"/><path d="m13 6 6 6-6 6"/>');
+
+	/** The field a note is written in, under what is being added. Enter
+	 * adds it, with the note or without; Escape lets it go. */
+	const note = document.createElement('form');
+	note.className = 'hamlet-note';
+	note.hidden = true;
+	note.innerHTML = '<input type="text" placeholder="Add a note (optional)" aria-label="A note to send with it">'
+		+ '<button type="submit" title="Add to chat (Enter)">' + SEND + '</button>';
+	const noteInput = note.querySelector('input');
+	let noteDone = null;
+	note.addEventListener('submit', event => {
+		event.preventDefault();
+		const done = noteDone;
+		closeNote();
+		if (done) {
+			done(noteInput.value.trim());
+		}
+	});
+	note.addEventListener('keydown', event => {
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			event.stopPropagation();
+			closeNote();
+			cancelBox();
+		}
+		// The workbench's own keys stay out of the note.
+		event.stopPropagation();
+	}, true);
+
+	/** Opens the note at `x`, `y`; `done` gets what was written. */
+	function openNote(x, y, done) {
+		noteDone = done;
+		noteInput.value = '';
+		note.hidden = false;
+		const width = 320;
+		note.style.left = Math.max(8, Math.min(x, innerWidth - width - 8)) + 'px';
+		note.style.top = Math.max(8, Math.min(y, innerHeight - 44)) + 'px';
+		requestAnimationFrame(() => noteInput.focus());
+	}
+
+	function closeNote() {
+		noteDone = null;
+		note.hidden = true;
+	}
+
 	// ---------- a selection in a file ----------
 
 	let lines = null;
-	const addLines = button('hamlet-add-lines', CHAT + '<span>Add to chat</span>', 'Add these lines to the chat', async () => {
+	const addLines = button('hamlet-add-lines', CHAT + '<span>Add to chat</span>', 'Add these lines to the chat', () => {
 		if (!lines) {
 			return;
 		}
-		const { path, start, end } = lines;
-		let text = '';
-		try {
-			const response = await fetch(new URL('vscode-remote-resource?path=' + encodeURIComponent(folder + '/' + path), location.href));
-			if (response.ok) {
-				text = await response.text();
+		const chosen = { ...lines };
+		const box = addLines.getBoundingClientRect();
+		openNote(box.left, box.top - box.height / 2, async words => {
+			let text = '';
+			try {
+				const response = await fetch(new URL('vscode-remote-resource?path=' + encodeURIComponent(folder + '/' + chosen.path), location.href));
+				if (response.ok) {
+					text = await response.text();
+				}
+			} catch {
+				// The window reads nothing and says so.
 			}
-		} catch {
-			// The window reads nothing and says so.
-		}
-		emit({ kind: 'lines', folder, path, start, end, text });
+			emit({ kind: 'lines', folder, path: chosen.path, start: chosen.start, end: chosen.end, text, note: words });
+		});
 	});
 
 	/** The lines selected in the open editor, and where the selection
@@ -252,8 +304,10 @@
 	function placeLines() {
 		const found = selection();
 		const path = openPath();
-		if (!found || !found.visible || !path) {
-			lines = null;
+		if (!found || !found.visible || !path || !note.hidden) {
+			if (note.hidden) {
+				lines = null;
+			}
 			addLines.hidden = true;
 			return;
 		}
@@ -263,7 +317,7 @@
 		addLines.style.top = found.y + 'px';
 	}
 
-	// ---------- a box on a page a viewer shows ----------
+	// ---------- a box drawn on what a viewer shows ----------
 
 	/** Whether the open file shows in an editor whose words can be
 	 * chosen; any other is a picture to draw a box on. */
@@ -272,38 +326,131 @@
 		return !!editor && editor.offsetParent !== null;
 	}
 
-	const addRegion = button('hamlet-add-region', CROP, 'Add part of this file to the chat', () => {
-		const path = openPath();
+	/** The sheet laid over the viewer while a box is drawn on it: it
+	 * takes the pointer from the viewer's own page beneath. */
+	const sheet = document.createElement('div');
+	sheet.className = 'hamlet-sheet';
+	sheet.hidden = true;
+	sheet.innerHTML = '<div class="hamlet-sheet-hint">Drag to draw a box around what to add. Esc to stop.</div><div class="hamlet-box" hidden></div>';
+	const drawn = sheet.querySelector('.hamlet-box');
+	let anchor = null;
+	let boxPath = '';
+
+	function placeSheet() {
 		const view = document.querySelector('.part.editor > .content');
-		if (!path || !view) {
+		if (!view) {
 			return;
 		}
-		const box = view.getBoundingClientRect();
-		// Out of the picture the window takes of the page.
+		const area = view.getBoundingClientRect();
+		Object.assign(sheet.style, {
+			left: area.left + 'px', top: area.top + 'px',
+			width: area.width + 'px', height: area.height + 'px',
+		});
+	}
+
+	function startBox() {
+		boxPath = openPath();
+		if (!boxPath) {
+			return;
+		}
+		placeSheet();
+		drawn.hidden = true;
+		sheet.classList.remove('hamlet-drawn');
+		sheet.hidden = false;
 		addRegion.hidden = true;
-		hiddenUntil = Date.now() + 1500;
-		setTimeout(() => emit({
-			kind: 'region',
-			folder,
-			path,
-			x: box.left,
-			y: box.top,
-			width: box.width,
-			height: box.height,
-		}), 150);
+		sheet.focus();
+	}
+
+	function cancelBox() {
+		sheet.hidden = true;
+		anchor = null;
+	}
+
+	/** The box between the anchor and `event`, in the page's pixels,
+	 * kept on the sheet. */
+	function boxTo(event) {
+		const area = sheet.getBoundingClientRect();
+		const x = Math.max(area.left, Math.min(event.clientX, area.right));
+		const y = Math.max(area.top, Math.min(event.clientY, area.bottom));
+		return {
+			left: Math.min(anchor.x, x), top: Math.min(anchor.y, y),
+			width: Math.abs(x - anchor.x), height: Math.abs(y - anchor.y),
+		};
+	}
+
+	function showBox(box) {
+		const area = sheet.getBoundingClientRect();
+		drawn.hidden = false;
+		Object.assign(drawn.style, {
+			left: (box.left - area.left) + 'px', top: (box.top - area.top) + 'px',
+			width: box.width + 'px', height: box.height + 'px',
+		});
+	}
+
+	sheet.addEventListener('pointerdown', event => {
+		if (event.button !== 0 || !note.hidden) {
+			return;
+		}
+		event.preventDefault();
+		sheet.setPointerCapture(event.pointerId);
+		anchor = { x: event.clientX, y: event.clientY };
+		sheet.classList.remove('hamlet-drawn');
+		showBox(boxTo(event));
 	});
+	sheet.addEventListener('pointermove', event => {
+		if (anchor) {
+			showBox(boxTo(event));
+		}
+	});
+	sheet.addEventListener('pointerup', event => {
+		if (!anchor) {
+			return;
+		}
+		const box = boxTo(event);
+		anchor = null;
+		if (box.width < 6 || box.height < 6) {
+			drawn.hidden = true;
+			return;
+		}
+		sheet.classList.add('hamlet-drawn');
+		openNote(box.left, box.top + box.height + 8, words => {
+			// Out of the picture the window takes of the page.
+			sheet.hidden = true;
+			hiddenUntil = Date.now() + 1500;
+			setTimeout(() => emit({
+				kind: 'region', folder, path: boxPath,
+				x: box.left, y: box.top, width: box.width, height: box.height,
+				viewWidth: innerWidth, viewHeight: innerHeight,
+				note: words,
+			}), 200);
+		});
+	});
+	sheet.tabIndex = -1;
+	sheet.addEventListener('keydown', event => {
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			event.stopPropagation();
+			closeNote();
+			cancelBox();
+		}
+	});
+
+	const addRegion = button('hamlet-add-region', CROP, 'Add part of this file to the chat', startBox);
 	let hiddenUntil = 0;
 
 	function placeRegion() {
 		const path = openPath();
 		const view = document.querySelector('.part.editor > .content');
 		const open = document.querySelector('.part.editor .editor-group-container.active:not(.empty)');
-		const shown = view && open && path && !showsText() && Date.now() > hiddenUntil;
+		const shown = view && open && path && !showsText() && sheet.hidden && Date.now() > hiddenUntil;
 		addRegion.hidden = !shown;
 		if (shown) {
 			const box = view.getBoundingClientRect();
 			addRegion.style.left = (box.right - 52) + 'px';
 			addRegion.style.top = (box.top + 16) + 'px';
+		}
+		if (!sheet.hidden && !anchor) {
+			placeSheet();
 		}
 	}
 
@@ -323,7 +470,7 @@
 			// Inside the workbench, whose colours they take.
 			const workbench = document.querySelector('.monaco-workbench');
 			if (workbench && addLines.parentElement !== workbench) {
-				workbench.append(addLines, addRegion);
+				workbench.append(addLines, addRegion, sheet, note);
 			}
 			placeLines();
 			placeRegion();
