@@ -52,15 +52,71 @@
 
 	// ---------- the folder under the tree ----------
 
+	// The hamlet the folder is of, which the window names and lists
+	// the others of when it is pressed.
+	const CHEVRON = icon('<path d="m6 9 6 6 6-6"/>');
+	const pick = document.createElement('button');
+	pick.type = 'button';
+	pick.className = 'hamlet-pick';
+	pick.title = "Show another hamlet's folder";
+	pick.hidden = true;
+	pick.addEventListener('mousedown', event => event.preventDefault());
+	pick.addEventListener('click', event => {
+		event.preventDefault();
+		const box = pick.getBoundingClientRect();
+		if (window.cef && typeof window.cef.emit === 'function') {
+			window.cef.emit({ hamletPick: {
+				x: box.left, y: box.top, width: box.width, height: box.height,
+				viewWidth: innerWidth, viewHeight: innerHeight,
+			} });
+		}
+	});
+
+	/** Names the hamlet `heading` says, and whom the panel follows. */
+	function showHeading(heading) {
+		const shown = typeof heading === 'string' ? JSON.parse(heading) : heading;
+		if (!shown || !shown.name) {
+			pick.hidden = true;
+			return;
+		}
+		pick.replaceChildren();
+		const name = document.createElement('span');
+		name.className = 'hamlet-pick-name';
+		name.textContent = shown.name;
+		pick.append(name);
+		if (shown.following) {
+			const following = document.createElement('span');
+			following.className = 'hamlet-pick-following';
+			following.textContent = shown.following;
+			pick.append(following);
+		}
+		pick.insertAdjacentHTML('beforeend', CHEVRON);
+		pick.hidden = false;
+	}
+
+	let listening = false;
+	function hearHeading() {
+		if (listening || !window.cef || typeof window.cef.listen !== 'function') {
+			return;
+		}
+		listening = true;
+		window.cef.listen('hamletHeading', showHeading);
+		window.cef.emit({ hamletHeading: {} });
+	}
+
 	function showFolder() {
+		hearHeading();
 		const sidebar = document.querySelector('.monaco-workbench .part.sidebar > .content');
 		if (!sidebar || !folder || sidebar.querySelector('.hamlet-folder')) {
 			return;
 		}
 		const line = document.createElement('div');
 		line.className = 'hamlet-folder';
-		line.textContent = shortPath(folder);
-		line.title = folder;
+		const path = document.createElement('span');
+		path.className = 'hamlet-folder-path';
+		path.textContent = shortPath(folder);
+		path.title = folder;
+		line.append(pick, path);
 		sidebar.appendChild(line);
 	}
 

@@ -301,15 +301,49 @@
 /* where the folder is on disk, under the tree */
 .hamlet-folder {
 	position: absolute;
-	left: 16px;
-	right: 16px;
-	bottom: 14px;
+	left: 12px;
+	right: 12px;
+	bottom: 10px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
 	font-size: 12px;
 	color: var(--hamlet-quiet);
 	white-space: nowrap;
+	pointer-events: none;
+}
+.hamlet-folder-path {
+	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	pointer-events: none;
+}
+.hamlet-pick {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 26px;
+	padding: 0 6px 0 9px;
+	font: 500 14px "Fraunces", Georgia, serif;
+	color: var(--hamlet-bright);
+	background: color-mix(in srgb, var(--hamlet-lamp) 12%, var(--hamlet-sheet));
+	border: none;
+	border-radius: 5px;
+	cursor: pointer;
+	pointer-events: auto;
+}
+.hamlet-pick[hidden] {
+	display: none;
+}
+.hamlet-pick:hover {
+	background: color-mix(in srgb, var(--hamlet-lamp) 22%, var(--hamlet-sheet));
+}
+.hamlet-pick-following {
+	font: 450 12px "Inter", sans-serif;
+	color: var(--hamlet-quiet);
+}
+.hamlet-pick svg {
+	color: var(--hamlet-lamp);
 }
 
 /* ---------- the editor: no title, the sheet's corner rounded ---------- */
