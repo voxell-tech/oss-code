@@ -346,6 +346,43 @@
 	color: var(--hamlet-lamp);
 }
 
+/* ---------- the folders worked on before: folded under the tree ---------- */
+
+.hamlet-past {
+	position: absolute;
+	left: 12px;
+	right: 12px;
+	bottom: 46px;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 26px;
+	padding: 0 6px;
+	font: 450 12px "Inter", sans-serif;
+	color: var(--hamlet-quiet);
+	background: var(--hamlet-panel);
+	border: none;
+	border-top: 1px solid color-mix(in srgb, var(--hamlet-quiet) 25%, transparent);
+	cursor: pointer;
+}
+.hamlet-past:hover {
+	color: var(--hamlet-bright);
+}
+.hamlet-past svg {
+	flex: none;
+	color: var(--hamlet-lamp);
+}
+.hamlet-past-count {
+	margin-left: auto;
+}
+.explorer-folders-view .monaco-list-row.hamlet-past-row {
+	opacity: 0.7;
+}
+.explorer-folders-view .monaco-list-row.hamlet-past-hidden {
+	visibility: hidden;
+	pointer-events: none;
+}
+
 /* ---------- the editor: no title, the sheet's corner rounded ---------- */
 
 .monaco-workbench .part.editor {

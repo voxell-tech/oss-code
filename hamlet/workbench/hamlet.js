@@ -1,5 +1,7 @@
 // Hamlet's additions to the workbench page: the folder's place on disk
-// under the tree, and "Add to chat": a selection in a file, or a box
+// under the tree (with several, the project's and how many more, and
+// the folders worked on before folded away), and "Add to chat": a
+// selection in a file, or a box
 // drawn on what a viewer shows, with a note if the chief writes one,
 // handed to the window Hamlet draws the page in, which puts it in the
 // chat (a box as a picture it takes of the page).
@@ -9,7 +11,21 @@
 (function () {
 	'use strict';
 
-	const folder = new URL(location.href).searchParams.get('folder') || '';
+	const params = new URL(location.href).searchParams;
+	/** A workspace's folders, those worked on first, each with the name
+	 * its root shows and whether the hamlet worked on it before; null
+	 * when one folder is open alone. */
+	const roots = (() => {
+		try {
+			return JSON.parse(params.get('roots') || 'null');
+		} catch {
+			return null;
+		}
+	})();
+	/** The project: the folder open alone, or a workspace's first. */
+	const folder = params.get('folder') || (roots && roots.length ? roots[0].path : '');
+	const pastRoots = roots ? roots.filter(root => root.past) : [];
+	const workingRoots = roots ? roots.filter(root => !root.past) : [];
 
 	function shortPath(path) {
 		return path.replace(/^\/home\/[^/]+/, '~').replace(/^\/root(?=\/|$)/, '~');
@@ -26,6 +42,22 @@
 	function openPath() {
 		const title = document.title.trim();
 		return title && !title.includes('Visual Studio Code') ? title : '';
+	}
+
+	/** The folder the open file is in and its path there, or null. With
+	 * several roots the title names the file's root first:
+	 * `name • path`. */
+	function openFile() {
+		const title = openPath();
+		if (!title) {
+			return null;
+		}
+		if (!roots || roots.length < 2) {
+			return { folder, path: title };
+		}
+		const at = title.indexOf(' \u2022 ');
+		const root = at < 0 ? null : roots.find(root => root.name === title.slice(0, at));
+		return root ? { folder: root.path, path: title.slice(at + 3) } : null;
 	}
 
 	function icon(paths) {
@@ -55,6 +87,7 @@
 	// The hamlet the folder is of, which the window names and lists
 	// the others of when it is pressed.
 	const CHEVRON = icon('<path d="m6 9 6 6 6-6"/>');
+	const RIGHT = icon('<path d="m9 6 6 6-6 6"/>');
 	const pick = document.createElement('button');
 	pick.type = 'button';
 	pick.className = 'hamlet-pick';
@@ -114,10 +147,52 @@
 		line.className = 'hamlet-folder';
 		const path = document.createElement('span');
 		path.className = 'hamlet-folder-path';
-		path.textContent = shortPath(folder);
-		path.title = folder;
+		const more = workingRoots.length - 1;
+		path.textContent = shortPath(folder) + (more > 0 ? ` + ${more} more` : '');
+		path.title = roots
+			? roots.map(root => root.path + (root.past ? ' (worked on before, read-only)' : '')).join('\n')
+			: folder;
 		line.append(pick, path);
+		if (pastRoots.length) {
+			sidebar.appendChild(pastToggle);
+		}
 		sidebar.appendChild(line);
+	}
+
+	// ---------- the folders worked on before ----------
+
+	// They are the workspace's last roots, read-only, out of sight
+	// until the chief opens them from here.
+	let pastOpen = false;
+	const pastToggle = document.createElement('button');
+	pastToggle.type = 'button';
+	pastToggle.className = 'hamlet-past';
+	pastToggle.addEventListener('mousedown', event => event.preventDefault());
+	pastToggle.addEventListener('click', event => {
+		event.preventDefault();
+		pastOpen = !pastOpen;
+		update();
+	});
+	const pastNames = new Set(pastRoots.map(root => root.name));
+
+	/** Marks the rows of the past roots and all under them, the tree's
+	 * last, and hides them while they are folded away. */
+	function foldPast(rows) {
+		if (!pastNames.size) {
+			return;
+		}
+		pastToggle.innerHTML = (pastOpen ? CHEVRON : RIGHT)
+			+ `<span>Past folders</span><span class="hamlet-past-count">${pastRoots.length}</span>`;
+		pastToggle.title = pastOpen ? 'Hide the folders worked on before' : 'Show the folders worked on before, read-only';
+		let past = false;
+		for (const row of rows) {
+			if (row.getAttribute('aria-level') === '1') {
+				const name = row.querySelector('.label-name');
+				past = !!name && pastNames.has(name.textContent);
+			}
+			row.classList.toggle('hamlet-past-row', past);
+			row.classList.toggle('hamlet-past-hidden', past && !pastOpen);
+		}
 	}
 
 	// ---------- the search of the folder's files ----------
@@ -194,6 +269,7 @@
 	function drawLines() {
 		const rows = [...document.querySelectorAll('.explorer-folders-view .monaco-list-row')]
 			.sort((a, b) => a.dataset.index - b.dataset.index);
+		foldPast(rows);
 		// Whether the last item seen at each level is its folder's last.
 		const last = [];
 		const path = [];
@@ -302,14 +378,14 @@
 		openNote(box.left, box.top - box.height / 2, async words => {
 			let text = '';
 			try {
-				const response = await fetch(new URL('vscode-remote-resource?path=' + encodeURIComponent(folder + '/' + chosen.path), location.href));
+				const response = await fetch(new URL('vscode-remote-resource?path=' + encodeURIComponent(chosen.folder + '/' + chosen.path), location.href));
 				if (response.ok) {
 					text = await response.text();
 				}
 			} catch {
 				// The window reads nothing and says so.
 			}
-			emit({ kind: 'lines', folder, path: chosen.path, start: chosen.start, end: chosen.end, text, note: words });
+			emit({ kind: 'lines', folder: chosen.folder, path: chosen.path, start: chosen.start, end: chosen.end, text, note: words });
 		});
 	});
 
@@ -367,7 +443,13 @@
 			addLines.hidden = true;
 			return;
 		}
-		lines = { path, start: found.start, end: found.end };
+		const file = openFile();
+		if (!file) {
+			lines = null;
+			addLines.hidden = true;
+			return;
+		}
+		lines = { ...file, start: found.start, end: found.end };
 		addLines.hidden = false;
 		addLines.style.left = found.x + 'px';
 		addLines.style.top = found.y + 'px';
@@ -390,7 +472,7 @@
 	sheet.innerHTML = '<div class="hamlet-sheet-hint">Drag to draw a box around what to add. Esc to stop.</div><div class="hamlet-box" hidden></div>';
 	const drawn = sheet.querySelector('.hamlet-box');
 	let anchor = null;
-	let boxPath = '';
+	let boxFile = null;
 
 	function placeSheet() {
 		const view = document.querySelector('.part.editor > .content');
@@ -405,8 +487,8 @@
 	}
 
 	function startBox() {
-		boxPath = openPath();
-		if (!boxPath) {
+		boxFile = openFile();
+		if (!boxFile) {
 			return;
 		}
 		placeSheet();
@@ -474,7 +556,7 @@
 			sheet.hidden = true;
 			hiddenUntil = Date.now() + 1500;
 			setTimeout(() => emit({
-				kind: 'region', folder, path: boxPath,
+				kind: 'region', folder: boxFile.folder, path: boxFile.path,
 				x: box.left, y: box.top, width: box.width, height: box.height,
 				viewWidth: innerWidth, viewHeight: innerHeight,
 				note: words,
