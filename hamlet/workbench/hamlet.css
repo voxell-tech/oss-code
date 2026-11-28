@@ -18,6 +18,7 @@
 	--hamlet-dim: var(--vscode-sideBarSectionHeader-foreground);
 	--hamlet-quiet: var(--vscode-descriptionForeground);
 	--hamlet-line: var(--vscode-tree-indentGuidesStroke);
+	--hamlet-shade: var(--vscode-widget-shadow);
 	--hamlet-fillet: 16px;
 }
 
@@ -413,7 +414,7 @@
 	background: color-mix(in srgb, var(--hamlet-lamp) 16%, var(--hamlet-sheet));
 	border: 1px solid color-mix(in srgb, var(--hamlet-lamp) 55%, transparent);
 	border-radius: 5px;
-	box-shadow: 0 8px 18px rgba(0, 0, 0, .45);
+	box-shadow: 0 8px 18px var(--hamlet-shade);
 	cursor: pointer;
 }
 .hamlet-add[hidden] {
@@ -466,7 +467,7 @@
 	background: color-mix(in srgb, var(--hamlet-lamp) 10%, var(--hamlet-sheet));
 	border: 1px solid color-mix(in srgb, var(--hamlet-lamp) 60%, transparent);
 	border-radius: 6px;
-	box-shadow: 0 10px 24px rgba(0, 0, 0, .5);
+	box-shadow: 0 10px 24px var(--hamlet-shade);
 }
 .hamlet-note[hidden] {
 	display: none;
