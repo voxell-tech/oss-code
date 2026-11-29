@@ -257,7 +257,8 @@
 .explorer-folders-view .monaco-list-row.selected:not([aria-expanded])::after {
 	content: "";
 	position: absolute;
-	inset: 0 0 0 8px;
+	/* a pixel over the fillets above and below, so no seam shows */
+	inset: -1px 0 -1px 8px;
 	border-radius: 10px 0 0 10px;
 	background: var(--hamlet-sheet);
 	z-index: -1;
@@ -397,8 +398,12 @@
 .monaco-workbench .part.editor > .content .editor-group-container > .title {
 	display: none !important;
 }
+/* At a fractional scale the side bar and the editor share a pixel, where
+   the panels under both show through as a dark seam across the open
+   file's row. The sash over that edge is the sheet from below the sheet's
+   rounded corner, so the pixel is the sheet's alone. */
 .monaco-workbench .monaco-sash.vertical:not(.disabled) {
-	background: transparent;
+	background: linear-gradient(var(--hamlet-sheet), var(--hamlet-sheet)) 1px 12px / calc(100% - 1px) 100% no-repeat;
 }
 
 /* ---------- "Add to chat": beside a selection, and over a viewer ---------- */
