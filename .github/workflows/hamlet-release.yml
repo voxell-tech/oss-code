@@ -37,14 +37,18 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      # Compiling with mangling and minifying outgrow the runner's memory.
-      - name: Add swap
+      # Compiling with mangling and minifying outgrow the runner's memory,
+      # and the build its disk, less the tools it does not use.
+      - name: Make room
         run: |
-          sudo fallocate -l 12G /mnt/hamlet.swap
-          sudo chmod 600 /mnt/hamlet.swap
-          sudo mkswap /mnt/hamlet.swap
-          sudo swapon /mnt/hamlet.swap
+          df -h / /mnt
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 8G /hamlet.swap
+          sudo chmod 600 /hamlet.swap
+          sudo mkswap /hamlet.swap
+          sudo swapon /hamlet.swap
           free -h
+          df -h / /mnt
 
       - name: Install build tools
         run: |
