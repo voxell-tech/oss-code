@@ -37,8 +37,8 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      # Compiling with mangling and minifying outgrow the runner's memory,
-      # and the build its disk, less the tools it does not use.
+      # Compiling outgrows the runner's memory, and the build its disk,
+      # less the tools it does not use.
       - name: Make room
         run: |
           df -h / /mnt
@@ -76,9 +76,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # Without mangling, which shortens names across the whole program
+      # and needs more memory than the runner has: the runner stalled.
       - name: Compile
         run: |
-          npm run gulp compile-build-with-mangling
+          npm run gulp compile-build-without-mangling
           npm run gulp extensions-ci
           npm run gulp minify-vscode-reh-web
         env:
