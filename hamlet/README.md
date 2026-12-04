@@ -34,8 +34,13 @@ Each archive holds one folder, `openvscode-hamlet/`, with the server's
 start script (`bin/openvscode-server.cmd` on Windows,
 `bin/openvscode-server` on macOS), its Node.js (`node.exe` or `node`),
 `out/`, `extensions/` and `product.json`. Run by hand
-(`gh workflow run hamlet-release.yml`), the workflow only uploads the
-archives as the run's artifacts.
+(`gh workflow run hamlet-release.yml --ref <branch>`, once the workflow
+is on main), it only uploads the archives as the run's artifacts.
+
+The JavaScript is compiled without mangling, which needs more memory
+than GitHub's runners have. Windows builds on `windows-2022` and macOS
+on `macos-15`: the newer images' compilers (Visual Studio 2026, Xcode
+26) do not build the native modules.
 
 The build's commit is this fork's, so a new build serves its workbench
 from a new path and a browser that kept the old one fetches it again.
