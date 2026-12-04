@@ -12,6 +12,8 @@ name: Hamlet release
 on:
   push:
     tags: ['hamlet-ide-v*']
+    # Until this workflow is on main, where workflow_dispatch needs it.
+    branches: [ian/release]
   workflow_dispatch:
 
 permissions:
