@@ -88,7 +88,8 @@
 			"*.avif": "imagePreview.previewEditor",
 			"*.bin": "hexEditor.hexedit"
 		},
-		"workbench.editor.showTabs": "none",
+		"workbench.editor.showTabs": "multiple",
+		"workbench.editor.enablePreview": false,
 		"workbench.editor.editorActionsLocation": "hidden",
 		"workbench.tree.indent": 18,
 		"workbench.tree.renderIndentGuides": "always",

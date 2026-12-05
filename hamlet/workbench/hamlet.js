@@ -1,3 +1,15 @@
+// The Docx viewer asks once, per browser origin, whether to show its welcome toast.
+// Every launch is a new origin, so answer it before the workbench reads its state.
+(function () {
+	const open = indexedDB.open('vscode-web-state-db-global', 1);
+	open.onupgradeneeded = () => open.result.createObjectStore('ItemTable');
+	open.onsuccess = () => {
+		const tx = open.result.transaction('ItemTable', 'readwrite');
+		tx.objectStore('ItemTable').put(JSON.stringify({ hasShownWelcome: true }), 'ShahiowlKumar.docxreader');
+		tx.oncomplete = () => open.result.close();
+	};
+})();
+
 // Hamlet's additions to the workbench page: the folder's place on disk
 // under the tree (with several, the project's and how many more, and
 // the folders worked on before folded away), and "Add to chat": a
