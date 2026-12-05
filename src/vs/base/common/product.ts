@@ -98,6 +98,9 @@ export interface IProductConfiguration {
 	readonly settingsSearchBuildId?: number;
 	readonly settingsSearchUrl?: string;
 
+	// Hamlet: default settings, which the server hands the web client.
+	readonly configurationDefaults?: Record<string, unknown>;
+
 	readonly tasConfig?: {
 		endpoint: string;
 		telemetryEventName: string;
