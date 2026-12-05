@@ -1,0 +1,274 @@
+name: Hamlet release
+
+# Builds Hamlet's IDE server, this fork's OpenVSCode Server with Hamlet's
+# workbench files, from source for Windows and macOS, where upstream
+# publishes no release to start from. Hamlet's release downloads the
+# archives into its installers.
+#
+# A tag hamlet-ide-v<version> publishes them as a release, a pre-release
+# when the version has a dash (hamlet-ide-v1.109.5-1). Run by hand, the
+# workflow only uploads them as the run's artifacts.
+
+on:
+  push:
+    tags: ['hamlet-ide-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+
+jobs:
+  # The compiled JavaScript is the same on every platform, so it is made
+  # once, here, and only the native modules and Node.js are per platform.
+  compile:
+    name: Compile
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+
+      # Compiling outgrows the runner's memory, and the build its disk,
+      # less the tools it does not use.
+      - name: Make room
+        run: |
+          df -h / /mnt
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 8G /hamlet.swap
+          sudo chmod 600 /hamlet.swap
+          sudo mkswap /hamlet.swap
+          sudo swapon /hamlet.swap
+          free -h
+          df -h / /mnt
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libx11-dev libx11-xcb-dev libxkbfile-dev libkrb5-dev
+
+      # As upstream's stable releases are, so the server behaves as the
+      # Linux one Hamlet makes from such a release.
+      - name: Set the quality
+        run: |
+          node -e "
+            const fs = require('fs');
+            const product = JSON.parse(fs.readFileSync('product.json', 'utf8'));
+            product.quality = 'stable';
+            fs.writeFileSync('product.json', JSON.stringify(product, null, '\t') + '\n');
+          "
+
+      - name: Install dependencies
+        run: |
+          for i in 1 2 3; do
+            npm ci && break
+            [ $i -lt 3 ] || exit 1
+            echo "npm ci failed, trying again"
+          done
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Without mangling, which shortens names across the whole program
+      # and needs more memory than the runner has: the runner stalled.
+      - name: Compile
+        run: |
+          npm run gulp compile-build-without-mangling
+          npm run gulp extensions-ci
+          npm run gulp minify-vscode-reh-web
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # product.json goes too, so each platform builds with the quality set
+      # above. out-build/date is the build's date in product.json.
+      - name: Pack the compiled code
+        run: tar -czf compilation.tar.gz --exclude='*/node_modules/.bin' product.json out-build/date out-vscode-reh-web-min .build/extensions
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: compilation
+          path: compilation.tar.gz
+          retention-days: 1
+
+  # Native modules are built on the platform they run on. The runners are
+  # those whose compilers build them: windows-latest has Visual Studio
+  # 2026, which node-gyp does not know, and macos-latest a clang that
+  # @vscode/spdlog does not compile with.
+  package:
+    name: Package ${{ matrix.target }}
+    needs: compile
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: win32-x64
+            os: windows-2022
+            arch: x64
+            archive: openvscode-hamlet-win32-x64.zip
+          - target: darwin-arm64
+            os: macos-15
+            arch: arm64
+            archive: openvscode-hamlet-darwin-arm64.tar.gz
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+
+      # node-gyp builds the native modules with it.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install setuptools
+          for i in 1 2 3; do
+            npm ci && break
+            [ $i -lt 3 ] || exit 1
+            echo "npm ci failed, trying again"
+          done
+        env:
+          npm_config_arch: ${{ matrix.arch }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # As upstream builds kerberos on macOS: linked, not loaded with dlopen.
+          GYP_DEFINES: kerberos_use_rtld=false
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: compilation
+
+      - name: Unpack the compiled code
+        run: tar -xzf compilation.tar.gz && rm compilation.tar.gz
+
+      # Builds the native extensions, fetches Node.js and lays the server
+      # out in ../vscode-reh-web-<target>.
+      - name: Build the server
+        run: npm run gulp vscode-reh-web-${{ matrix.target }}-min-ci
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # The fork's source changes are compiled in; Hamlet's workbench files
+      # are added after.
+      - name: Add Hamlet's workbench files
+        run: hamlet/extras.sh ../vscode-reh-web-${{ matrix.target }}
+        env:
+          PYTHON: python
+
+      - name: Check the server has Hamlet's changes
+        working-directory: ../vscode-reh-web-${{ matrix.target }}
+        run: |
+          test -f extensions/theme-hamlet/package.json
+          node -e "process.exit(require('./product.json').configurationDefaults ? 0 : 1)"
+          grep -q 'configurationDefaults:this' out/server-main.js
+          grep -q 'ITEM_HEIGHT=30' out/vs/code/browser/workbench/workbench.js
+          grep -q 'hamlet.css' out/vs/code/browser/workbench/workbench.html
+
+      - name: Pack the server
+        run: |
+          mkdir dist
+          mv ../vscode-reh-web-${{ matrix.target }} ../openvscode-hamlet
+          cd ..
+          if [ "${{ runner.os }}" = Windows ]; then
+            7z a -tzip -bd "$GITHUB_WORKSPACE/dist/${{ matrix.archive }}" openvscode-hamlet > /dev/null
+          else
+            COPYFILE_DISABLE=1 tar -czf "$GITHUB_WORKSPACE/dist/${{ matrix.archive }}" openvscode-hamlet
+          fi
+          ls -l "$GITHUB_WORKSPACE/dist"
+
+      # Starts the server from the archive and checks its page links
+      # Hamlet's stylesheet and carries Hamlet's default settings.
+      - name: Smoke test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          7z x dist/${{ matrix.archive }} -osmoke -bd | Out-Null
+          $server = Start-Process -FilePath smoke/openvscode-hamlet/bin/openvscode-server.cmd `
+            -ArgumentList '--host', '127.0.0.1', '--port', '47900', '--without-connection-token' `
+            -RedirectStandardOutput smoke/server.log -RedirectStandardError smoke/server.err -NoNewWindow -PassThru
+          try {
+            $page = $null
+            for ($i = 0; $i -lt 60 -and -not $page; $i++) {
+              Start-Sleep -Seconds 1
+              try { $page = Invoke-WebRequest http://127.0.0.1:47900/ -UseBasicParsing } catch {}
+            }
+            Get-Content smoke/server.log, smoke/server.err
+            if (-not $page) { throw 'The server did not answer' }
+            if ($page.StatusCode -ne 200) { throw "The server answered $($page.StatusCode)" }
+            if ($page.Content -notmatch 'hamlet\.css') { throw 'The page does not link hamlet.css' }
+            if ($page.Content -notmatch 'Hamlet Lamplight') { throw 'The page lacks the default settings' }
+            'The server answered with Hamlet''s page'
+          } finally {
+            taskkill /PID $server.Id /T /F
+          }
+
+      - name: Smoke test (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir smoke
+          tar -xzf dist/${{ matrix.archive }} -C smoke
+          smoke/openvscode-hamlet/bin/openvscode-server --host 127.0.0.1 --port 47900 --without-connection-token > smoke/server.log 2>&1 &
+          server=$!
+          for i in $(seq 60); do
+            sleep 1
+            curl -fsS -o smoke/page.html http://127.0.0.1:47900/ && break
+          done
+          cat smoke/server.log
+          code=$(curl -s -o smoke/page.html -w '%{http_code}' http://127.0.0.1:47900/)
+          kill $(pgrep -P $server) $server
+          [ "$code" = 200 ] || { echo "The server answered $code"; exit 1; }
+          grep -q 'hamlet\.css' smoke/page.html || { echo "The page does not link hamlet.css"; exit 1; }
+          grep -q 'Hamlet Lamplight' smoke/page.html || { echo "The page lacks the default settings"; exit 1; }
+          echo "The server answered with Hamlet's page"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ matrix.archive }}
+          path: dist/${{ matrix.archive }}
+          compression-level: 0
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: openvscode-hamlet-*
+          merge-multiple: true
+          path: dist
+
+      - name: Sum the archives
+        working-directory: dist
+        run: sha256sum openvscode-hamlet-* | tee SHA256SUMS
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=${TAG#hamlet-ide-v}
+          prerelease=
+          if [[ $version == *-* ]]; then prerelease=--prerelease; fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* $prerelease --verify-tag --title "Hamlet IDE $version" \
+              --notes "Hamlet's IDE server (OpenVSCode Server with Hamlet's changes), built from ${GITHUB_SHA} for Windows x64 and macOS arm64."
+          fi
