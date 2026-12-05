@@ -385,25 +385,148 @@
 	pointer-events: none;
 }
 
-/* ---------- the editor: no title, the sheet's corner rounded ---------- */
+/* ---------- the editor: the open files as tongues, the sheet's corner rounded ---------- */
 
 .monaco-workbench .part.editor {
 	background-color: var(--hamlet-panel) !important;
 }
+/* The sheet is the editor under the strip, so its corner sits below the tabs. */
 .monaco-workbench .part.editor > .content {
+	background: none;
+	border-radius: 0;
+}
+.monaco-workbench .part.editor > .content .editor-group-container > .editor-container {
+	background: var(--hamlet-sheet);
 	border-top-left-radius: 12px;
 	overflow: hidden;
-	background: var(--hamlet-sheet);
 }
+/* The first tab is flush with the sheet's edge, so no corner above it. */
+.monaco-workbench .part.editor > .content .editor-group-container:has(.tabs-container > .tab:first-child.active) > .editor-container {
+	border-top-left-radius: 0;
+}
+
+/* The strip is the side bar's own colour, 35px tall as the workbench lays the editor out from that. */
 .monaco-workbench .part.editor > .content .editor-group-container > .title {
+	display: block !important;
+	position: relative;
+	z-index: 2;
+	background: var(--hamlet-panel) !important;
+}
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-and-actions-container::after {
+	display: none;
+}
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container {
+	padding-right: 16px;
+}
+
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab {
+	align-self: flex-end;
+	height: 29px;
+	width: auto !important;
+	min-width: 0 !important;
+	padding: 0 8px 0 16px !important;
+	border: none !important;
+	background: transparent !important;
+	color: var(--hamlet-dim) !important;
+	isolation: isolate;
+}
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab .tab-label {
+	line-height: 29px;
+}
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab .monaco-icon-label::before,
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab > .tab-border-bottom-container {
 	display: none !important;
+}
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab .tab-label a {
+	font-size: 13.5px;
+	color: inherit;
+}
+
+/* No theme fill under the pointer; this has to out-rank the theme's own `:not(.selected):hover`. */
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab:not(.selected):not(.dragged):not(.sticky):hover {
+	background: transparent !important;
+}
+/* Under the pointer, a rounded fill short of the tab's edges, as in the tree. */
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab:not(.active):hover {
+	color: var(--hamlet-bright) !important;
+}
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab:not(.active):hover::after {
+	content: "";
+	position: absolute;
+	inset: 3px 2px 5px 2px;
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--hamlet-sheet) 55%, transparent);
+	z-index: -1;
+	pointer-events: none;
+}
+
+/* The open file is the sheet's fill, up through the strip, with a fillet each side. */
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.active {
+	position: relative;
+	z-index: 1;
+	margin-bottom: -1px;
+	height: 30px;
+	padding-bottom: 1px !important;
+	border-radius: 10px 10px 0 0;
+	background: var(--hamlet-sheet) !important;
+	color: var(--hamlet-lamp) !important;
+}
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.active .tab-label a {
+	font-weight: 650;
+	font-size: 14px;
+}
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.active::before,
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.active::after {
+	content: "";
+	position: absolute;
+	bottom: 0;
+	width: var(--hamlet-fillet);
+	height: var(--hamlet-fillet);
+	pointer-events: none;
+}
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.active::before {
+	left: calc(-1 * var(--hamlet-fillet));
+	right: auto;
+	top: auto;
+	background: radial-gradient(circle at 0 0, transparent calc(var(--hamlet-fillet) - .5px), var(--hamlet-sheet) calc(var(--hamlet-fillet) + .2px));
+}
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.active::after {
+	right: calc(-1 * var(--hamlet-fillet));
+	left: auto;
+	top: auto;
+	inset: auto calc(-1 * var(--hamlet-fillet)) 0 auto;
+	background: radial-gradient(circle at 100% 0, transparent calc(var(--hamlet-fillet) - .5px), var(--hamlet-sheet) calc(var(--hamlet-fillet) + .2px));
+}
+/* Flush with the sheet's edge, there is no fillet or corner on that side. */
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab:first-child.active {
+	border-top-left-radius: 0;
+}
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab:first-child.active::before {
+	display: none;
+}
+
+/* × under the pointer or on the open tab; a dirty file's dot in the lamp's colour. */
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab > .tab-actions,
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab > .tab-actions > .monaco-action-bar {
+	width: 20px;
+}
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab:not(:hover):not(.active):not(.dirty) > .tab-actions .action-label {
+	opacity: 0 !important;
+}
+.monaco-workbench .part.editor > .content .editor-group-container > .title .tabs-container > .tab.dirty:not(:hover) > .tab-actions .action-label {
+	color: var(--hamlet-lamp) !important;
 }
 /* At a fractional scale the side bar and the editor share a pixel, where
    the panels under both show through as a dark seam across the open
    file's row. The sash over that edge is the sheet from below the sheet's
-   rounded corner, so the pixel is the sheet's alone. */
+   rounded corner, so the pixel is the sheet's alone. The open tab runs up
+   beside the side bar, so with the first tab open the sheet starts at the
+   strip's top, or below the corner. */
 .monaco-workbench .monaco-sash.vertical:not(.disabled) {
-	background: linear-gradient(var(--hamlet-sheet), var(--hamlet-sheet)) 1px 12px / calc(100% - 1px) 100% no-repeat;
+	background: linear-gradient(var(--hamlet-sheet), var(--hamlet-sheet)) 1px 47px / calc(100% - 1px) 100% no-repeat;
+}
+.monaco-workbench:has(.editor-group-container .tabs-container > .tab:first-child.active) .monaco-sash.vertical:not(.disabled) {
+	background-position: 1px 6px;
 }
 
 /* ---------- "Add to chat": beside a selection, and over a viewer ---------- */
