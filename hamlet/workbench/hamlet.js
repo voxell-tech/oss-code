@@ -139,6 +139,32 @@
 		pick.hidden = false;
 	}
 
+	/** Opens the file `open` names, `{path, readonly}`, as an editor
+	 * that keeps the focus where it is, and makes it read-only for the
+	 * session if asked. The file need not be in the workspace. */
+	async function openAsked(open) {
+		let shown;
+		try {
+			shown = typeof open === 'string' ? JSON.parse(open) : open;
+		} catch {
+			return;
+		}
+		const commands = window.hamletCommands;
+		if (!shown || typeof shown.path !== 'string' || !shown.path || !commands) {
+			return;
+		}
+		const path = shown.path.startsWith('/') ? shown.path : '/' + shown.path;
+		const uri = { scheme: 'vscode-remote', authority: location.host, path };
+		try {
+			await commands.executeCommand('_workbench.open', uri, [undefined, { preserveFocus: true }]);
+			if (shown.readonly === true) {
+				await commands.executeCommand('workbench.action.files.setActiveEditorReadonlyInSession');
+			}
+		} catch (error) {
+			console.error('hamletOpen', error);
+		}
+	}
+
 	let listening = false;
 	function hearHeading() {
 		if (listening || !window.cef || typeof window.cef.listen !== 'function') {
@@ -146,6 +172,7 @@
 		}
 		listening = true;
 		window.cef.listen('hamletHeading', showHeading);
+		window.cef.listen('hamletOpen', openAsked);
 		window.cef.emit({ hamletHeading: {} });
 	}
 

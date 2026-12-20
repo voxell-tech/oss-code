@@ -21,7 +21,7 @@ import { isFolderToOpen, isWorkspaceToOpen } from '../../../platform/window/comm
 import type { IWorkbenchConstructionOptions, IWorkspace, IWorkspaceProvider } from '../../../workbench/browser/web.api.js';
 import { AuthenticationSessionInfo } from '../../../workbench/services/authentication/browser/authenticationService.js';
 import type { IURLCallbackProvider } from '../../../workbench/services/url/browser/urlService.js';
-import { create } from '../../../workbench/workbench.web.main.internal.js';
+import { create, commands } from '../../../workbench/workbench.web.main.internal.js';
 
 interface ISecretStorageCrypto {
 	seal(data: string): Promise<string>;
@@ -612,6 +612,9 @@ function readCookie(name: string): string | undefined {
 		...originalConfig,
 		remoteAuthority: window.location.host,
 	};
+
+	// Hamlet's workbench.js (hamlet/workbench) runs commands through this
+	(mainWindow as unknown as { hamletCommands?: unknown }).hamletCommands = commands;
 
 	// Create workbench
 	create(mainWindow.document.body, {
